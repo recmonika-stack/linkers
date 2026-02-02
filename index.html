@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Kötőszavak – teljes gyakorló (vizsga mód + csak hibásak)</title>
+<style>
+  :root{
+    --bg:#f3f4f6;
+    --panel:#ffffff;
+    --text:#0f172a;
+    --muted:#6b7280;
+    --border:#e5e7eb;
+    --ok:#16a34a;
+    --no:#dc2626;
+    --chip:#eef2ff;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text);}
+  header{
+    position:sticky; top:0; z-index:10;
+    background:#ffffffcc; backdrop-filter: blur(10px);
+    border-bottom:1px solid var(--border);
+    padding:12px 16px;
+    display:flex; gap:12px; align-items:center; justify-content:space-between; flex-wrap:wrap;
+  }
+  h1{margin:0;font-size:18px}
+  .sub{color:var(--muted); font-size:12px; max-width:820px}
+  .stats{display:flex; gap:8px; flex-wrap:wrap; align-items:center; font-size:12px}
+  .pill{background:var(--chip); border:1px solid #c7d2fe; padding:5px 10px; border-radius:999px;}
+  main{max-width:1200px;margin:0 auto;padding:14px;display:grid;grid-template-columns:420px 1fr;gap:14px;}
+  @media (max-width: 980px){main{grid-template-columns:1fr;}}
+  aside, section{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:14px;}
+  .title{font-size:11px;text-transform:uppercase;letter-spacing:.14em;color:var(--muted);margin-bottom:8px;}
+  select{width:100%;padding:9px 10px;border-radius:10px;border:1px solid #d1d5db;background:#f9fafb;font-size:14px;}
+  button{cursor:pointer;border-radius:999px;border:1px solid #d1d5db;background:#f9fafb;padding:8px 12px;font-size:13px;margin:4px 0;}
+  button.primary{background:#e0e7ff;border-color:#a5b4fc;}
+  button.danger{background:#fee2e2;border-color:#fecaca;}
+  button.toggle-on{background:#dcfce7;border-color:#86efac;}
+  .row{display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; align-items:center}
+  .note{margin-top:10px;font-size:12px;color:var(--muted);line-height:1.4}
+  .tag{display:inline-block;padding:2px 8px;border-radius:999px;background:#eef2ff;border:1px solid #c7d2fe;color:#3730a3;font-size:11px;font-weight:700}
+
+  .block{border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-top:10px;}
+  .blockHead{background:#f8fafc;border-bottom:1px solid var(--border);padding:10px 10px;font-weight:800;font-size:12px;color:#374151;display:flex;align-items:center;justify-content:space-between;gap:8px;}
+  .gridGlossaryHead{
+    display:grid; grid-template-columns:280px 1fr; gap:0;
+    background:#f8fafc; border-bottom:1px solid var(--border);
+    font-weight:800; font-size:12px; color:#374151;
+  }
+  .gridGlossaryHead>div, .gRow>div{padding:10px 10px;border-right:1px solid var(--border);}
+  .gridGlossaryHead>div:last-child, .gRow>div:last-child{border-right:none;}
+  .gBody{display:flex; flex-direction:column;}
+  .gRow{display:grid;grid-template-columns:280px 1fr;border-bottom:1px solid var(--border);background:#fff;}
+  .gRow:last-child{border-bottom:none;}
+  .kw{font-weight:800}
+  .meaning{color:#111827}
+  .mini{font-size:12px;color:var(--muted)}
+
+  .exList{display:flex;flex-direction:column;}
+  .exItem{display:flex;gap:10px;align-items:flex-start;padding:10px 10px;border-bottom:1px solid var(--border);background:#fff;}
+  .exItem:last-child{border-bottom:none;}
+  .exText{flex:1;line-height:1.45}
+  input.answer{
+    min-width:190px;
+    padding:8px 10px;
+    border-radius:10px;
+    border:1px solid #d1d5db;
+    background:#f9fafb;
+    font-size:14px;
+  }
+  input.answer:focus{outline:3px solid #c7d2fe;border-color:#a5b4fc;background:#fff;}
+  .ok{border-color:#86efac !important;background:#f0fdf4 !important;}
+  .no{border-color:#fecaca !important;background:#fff1f2 !important;}
+  .msg{font-size:12px;font-weight:800;min-width:72px;text-align:right}
+  .msg.ok{color:var(--ok)}
+  .msg.no{color:var(--no)}
+  .hidden{display:none !important;}
+  .checkbox{
+    display:flex; gap:8px; align-items:center;
+    font-size:13px; color:#111827;
+    padding:6px 10px; border:1px solid #d1d5db; border-radius:999px; background:#f9fafb;
+  }
+  .warnline{
+    margin-top:10px;
+    padding:10px 12px;
+    border:1px dashed #c7d2fe;
+    border-radius:12px;
+    background:#eef2ff;
+    color:#3730a3;
+    font-size:12px;
+    display:none;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>Kötőszavak gyakorlása – teljes verzió</h1>
+    <div class="sub">
+      Minden kategória benne van. Fogalomtár Rejt/Mutat, vizsga mód, mondatok keverése, extra mondatok, és “csak hibásak” szűrő.
+    </div>
+  </div>
+  <div class="stats">
+    <span class="pill">Kategória pont: <strong id="catScore">0</strong>/<span id="catTotal">0</span></span>
+    <span class="pill">Összpont: <strong id="allScore">0</strong>/<span id="allTotal">0</span></span>
+  </div>
+</header>
+
+<main>
+  <aside>
+    <div class="title">Kategória</div>
+    <select id="categorySelect"></select>
+
+    <div class="row">
+      <button class="primary" id="examModeBtn">Vizsga mód: KI</button>
+      <button class="primary" id="toggleGlossaryBtn">Fogalomtár: Rejt</button>
+      <button class="primary" id="shuffleBtn">Mondatok keverése</button>
+      <button class="primary" id="checkBtn">Ellenőrzés (kategória)</button>
+    </div>
+
+    <div class="row">
+      <label class="checkbox" title="Csak azokat a mondatokat mutatja, amelyeket már elrontottál (és még nem oldottál meg jól).">
+        <input type="checkbox" id="onlyMistakesChk">
+        csak hibásak
+      </label>
+      <button id="resetCatBtn">Kategória törlése</button>
+      <button class="danger" id="resetAllBtn">Minden törlése</button>
+    </div>
+
+    <div class="note">
+      <span class="tag">Tipp</span><br>
+      • Enter / mező elhagyása után azonnali visszajelzés.<br>
+      • Több szóból álló kötőszóknál több megoldást is elfogad.<br>
+      • Vizsga módban a fogalomtár automatikusan rejtve marad (kategóriaváltáskor is).
+    </div>
+  </aside>
+
+  <section>
+    <div class="title" id="catTitle">Feladat</div>
+
+    <div class="warnline" id="onlyMistakesEmpty">
+      Nincs “csak hibás” feladat ebben a kategóriában (még nem hibáztál, vagy már mindent kijavítottál). Kapcsold ki a szűrőt, hogy lásd az összes mondatot.
+    </div>
+
+    <div class="block" id="glossaryBlock">
+      <div class="blockHead">
+        <span>Fogalomtár (kötőszó + jelentés)</span>
+        <span class="mini">Ha túl könnyű, rejtsd el</span>
+      </div>
+      <div class="gridGlossaryHead">
+        <div>Kötőszó</div>
+        <div>Magyar jelentés</div>
+      </div>
+      <div class="gBody" id="glossary"></div>
+    </div>
+
+    <div class="block">
+      <div class="blockHead">
+        <span>Gyakorlat (példamondatok hiánnyal)</span>
+        <span class="mini">Extra: több mondat ugyanarra a kötőszóra</span>
+      </div>
+      <div class="exList" id="exercise"></div>
+    </div>
+  </section>
+</main>
+
+<script>
+/* =========================
+   FULL DATA (all categories)
+   Notes:
+   - Each item has answers[] and examples[] (1+)
+   - Examples are [before, after] parts
+   ========================= */
+const DATA = [
+  {
+    id:"cause",
+    label:"OK, OKOZAT, MAGYARÁZAT",
+    items:[
+      { key:"because", hu:"mert", answers:["because"], examples:[
+        ["I am late ", " I missed the bus."],
+        ["I stayed at home ", " I felt ill."]
+      ]},
+      { key:"since", hu:"mivel, mert", answers:["since"], examples:[
+        ["", " you're tired, let's have a break."],
+        ["", " it's raining, we'll stay indoors."]
+      ]},
+      { key:"as", hu:"mivel, mert", answers:["as"], examples:[
+        ["", " my friend was out, I left him a message."],
+        ["", " I had no cash, I paid by card."]
+      ]},
+      { key:"that's why / this is why", hu:"emiatt, ez az oka annak, hogy…", answers:["that's why","this is why"], examples:[
+        ["", " we left so early."],
+        ["The traffic was terrible; ", " I arrived late."]
+      ]},
+      { key:"due to / as a result of", hu:"miatt, eredményeképpen", answers:["due to","as a result of"], examples:[
+        ["", " changes in my lifestyle, I managed to lose some weight."],
+        ["", " the storm, the match was cancelled."]
+      ]},
+      { key:"for this reason", hu:"ebből kifolyólag, ezért", answers:["for this reason"], examples:[
+        ["", ", it is essential to brush your teeth three times a day."],
+        ["", ", we decided to postpone the meeting."]
+      ]}
+    ]
+  },
+  {
+    id:"purpose",
+    label:"CÉL",
+    items:[
+      { key:"to / in order to / so as to", hu:"azért, hogy", answers:["to","in order to","so as to"], examples:[
+        ["I'm going to Madrid ", " learn Spanish."],
+        ["She went to the library ", " study in silence."]
+      ]},
+      { key:"in order not to / so as not to", hu:"azért, hogy ne", answers:["in order not to","so as not to"], examples:[
+        ["I'm leaving now ", " be late."],
+        ["He spoke quietly ", " wake the baby."]
+      ]},
+      { key:"so (that) / in order that", hu:"valamilyen célból", answers:["so that","so","in order that"], examples:[
+        ["I've come early ", " I can talk to you."],
+        ["Write it down ", " you don't forget."]
+      ]},
+      { key:"(just) in case", hu:"arra az esetre / hátha", answers:["in case","just in case"], examples:[
+        ["I always take an umbrella ", " it rains."],
+        ["Take some cash ", " the card machine doesn't work."]
+      ]}
+    ]
+  },
+  {
+    id:"contrast",
+    label:"SZEMBEÁLLÍTÁS",
+    items:[
+      { key:"but", hu:"de", answers:["but"], examples:[
+        ["I bought a bottle of water, ", " I didn't drink it."],
+        ["I wanted to go out, ", " it started snowing."]
+      ]},
+      { key:"however", hu:"de, azonban", answers:["however"], examples:[
+        ["This is an elegant dress and it suits you. ", ", it is very expensive."],
+        ["I like the idea. ", ", it might be too risky."]
+      ]},
+      { key:"even though", hu:"annak ellenére, hogy", answers:["even though"], examples:[
+        ["I like him, ", " he never helps me."],
+        ["She went for a walk ", " she was tired."]
+      ]},
+      { key:"although / though", hu:"bár, habár", answers:["although","though"], examples:[
+        ["", " it was summer, it was very cold at night."],
+        ["", " I tried hard, I didn't win."]
+      ]},
+      { key:"whereas / while", hu:"míg / jóllehet", answers:["whereas","while"], examples:[
+        ["My friend loves parties, ", " I prefer staying at home."],
+        ["He likes coffee, ", " she prefers tea."]
+      ]},
+      { key:"whilst", hu:"jóllehet / míg", answers:["whilst"], examples:[
+        ["", " this is true, I also believe we should try harder."]
+      ]},
+      { key:"(and) yet", hu:"és mégis", answers:["yet","and yet"], examples:[
+        ["It was frightening and ", " exciting."],
+        ["He knew the answer, ", " he said nothing."]
+      ]},
+      { key:"still", hu:"mégis", answers:["still"], examples:[
+        ["She didn't spend much time studying, but she ", " passed her exam."],
+        ["It was late; we ", " decided to go out."]
+      ]},
+      { key:"nevertheless", hu:"mégis, ennek ellenére", answers:["nevertheless"], examples:[
+        ["The exam was difficult; ", " I passed."],
+        ["I was scared; ", ", I tried it."]
+      ]},
+      { key:"despite / in spite of", hu:"vm(i) ellenére", answers:["despite","in spite of"], examples:[
+        ["", " the rain, we enjoyed camping."],
+        ["", " his age, he runs very fast."]
+      ]},
+      { key:"despite the fact (that) / in spite of the fact (that)", hu:"annak ellenére, hogy", answers:["despite the fact that","in spite of the fact that","despite the fact","in spite of the fact"], examples:[
+        ["I couldn't sleep ", " I was tired."],
+        ["", " I apologized, she stayed angry."]
+      ]},
+      { key:"on the one hand", hu:"egyfelől", answers:["on the one hand"], examples:[
+        ["", " I'd like to study abroad, but on the other hand I don't want to leave my friends behind."]
+      ]},
+      { key:"on the other hand", hu:"másfelől", answers:["on the other hand"], examples:[
+        ["My brother is very good at chess; I, ", ", can't understand the rules."]
+      ]},
+      { key:"on the contrary", hu:"(épp) ellenkezőleg", answers:["on the contrary"], examples:[
+        ["She wasn't rude at all, ", " she was very helpful."],
+        ["It didn't get worse; ", ", it improved."]
+      ]},
+      { key:"in contrast to", hu:"valamivel ellentétben", answers:["in contrast to"], examples:[
+        ["Hungary, ", " Croatia, has no coastline."]
+      ]},
+      { key:"given", hu:"figyelembe véve", answers:["given"], examples:[
+        ["", " her age, she's remarkably conscientious."]
+      ]}
+    ]
+  },
+
+  /* ====== The rest of the categories from your list ====== */
+  {
+    id:"asides",
+    label:"MELLÉKLETEK",
+    items:[
+      { key:"having said that / (all) that said", hu:"a fentiek ellenére, ettől még", answers:["having said that","that said","all that said"], examples:[
+        ["He is a bit absent-minded, but ", " he is doing a great job."]
+      ]},
+      { key:"even so", hu:"mégis, ennek ellenére", answers:["even so"], examples:[
+        ["He's easily offended; ", ", a lot of people love him."]
+      ]},
+      { key:"actually", hu:"tulajdonképpen, igazság szerint", answers:["actually"], examples:[
+        ["I think he was German, not French, ", "."]
+      ]},
+      { key:"to tell the truth / to put it frankly / to be honest", hu:"az igazat megvallva", answers:["to tell the truth","to put it frankly","to be honest"], examples:[
+        ["", ", I don't know anything about it."]
+      ]}
+    ]
+  },
+  {
+    id:"result2",
+    label:"EREDMÉNY / KÖVETKEZTETÉS",
+    items:[
+      { key:"as a result", hu:"ennek eredményeképpen", answers:["as a result"], examples:[
+        ["He fell and, ", ", he lost the game."]
+      ]},
+      { key:"so", hu:"így", answers:["so"], examples:[
+        ["I was lost ", " I had to ask a passer-by for directions."]
+      ]},
+      { key:"therefore / thus", hu:"ezért, így", answers:["therefore","thus"], examples:[
+        ["I'm only 17 and ", " I am not eligible to vote."]
+      ]},
+      { key:"consequently", hu:"következésképpen", answers:["consequently"], examples:[
+        ["He couldn't concentrate and ", " he failed his exam."]
+      ]}
+    ]
+  },
+  {
+    id:"example2",
+    label:"PÉLDA",
+    items:[
+      { key:"for example / for instance", hu:"például", answers:["for example","for instance"], examples:[
+        ["What would you do, ", ", if you found a bag of coins?"]
+      ]},
+      { key:"such as", hu:"(mint) például", answers:["such as"], examples:[
+        ["Big mammals ", " rhinos and elephants are at the highest risk of extinction."]
+      ]},
+      { key:"to illustrate", hu:"hogy megvilágítsam / szemléltessem", answers:["to illustrate"], examples:[
+        ["", " what I mean, let me tell you a story."]
+      ]},
+      { key:"when it comes to", hu:"ha ...-ról van szó", answers:["when it comes to"], examples:[
+        ["", " playing basketball, he's the best."]
+      ]}
+    ]
+  },
+  {
+    id:"more2",
+    label:"TOVÁBBI GONDOLATOK",
+    items:[
+      { key:"furthermore / moreover / besides / in addition", hu:"továbbá, sőt / ráadásul", answers:["furthermore","moreover","besides","in addition"], examples:[
+        ["The food is delicious and ", ", the service is excellent."]
+      ]},
+      { key:"additionally", hu:"ezenkívül", answers:["additionally"], examples:[
+        ["", ", there is air-conditioning in the room."]
+      ]},
+      { key:"alternatively", hu:"vagy pedig", answers:["alternatively"], examples:[
+        ["", ", we could go by train."]
+      ]},
+      { key:"equally", hu:"hasonlóképpen", answers:["equally"], examples:[
+        ["", ", not all diets are healthy."]
+      ]},
+      { key:"not only... but also", hu:"nemcsak..., hanem... is", answers:["not only"], examples:[
+        ["She ", " won the race, but also set a new record."]
+      ]}
+    ]
+  },
+  {
+    id:"rephrase2",
+    label:"ÁTFOGALMAZÁS",
+    items:[
+      { key:"in other words", hu:"más szavakkal", answers:["in other words"], examples:[
+        ["We're locked inside and can't get out. ", ", we have to wait until somebody comes and opens the door."]
+      ]},
+      { key:"that is / that is to say", hu:"azaz", answers:["that is","that is to say"], examples:[
+        ["We – ", " our school team – are the best."]
+      ]}
+    ]
+  },
+  {
+    id:"summary2",
+    label:"ÖSSZEGZÉS",
+    items:[
+      { key:"in conclusion / to conclude", hu:"végezetül, befejezésül", answers:["in conclusion","to conclude"], examples:[
+        ["", ", I'd like to thank you all for coming."]
+      ]},
+      { key:"in summary / to sum up", hu:"összefoglalva", answers:["in summary","to sum up"], examples:[
+        ["", ", his novel is the best historical fiction book ever written."]
+      ]}
+    ]
+  },
+  {
+    id:"choice2",
+    label:"VÁLASZTÁS",
+    items:[
+      { key:"or else", hu:"vagy különben", answers:["or else"], examples:[
+        ["We must leave now, ", " we'll miss the train."]
+      ]},
+      { key:"otherwise", hu:"másképpen, egyébként", answers:["otherwise"], examples:[
+        ["You'd better write it down, ", " you'll forget it."]
+      ]},
+      { key:"whether... or...", hu:"akár..., akár... / ...-e", answers:["whether"], examples:[
+        ["You're going to be late ", " you go by bus or taxi."]
+      ]},
+      { key:"either... or", hu:"vagy... vagy...", answers:["either"], examples:[
+        ["We can ", " watch TV or go out for a walk."]
+      ]},
+      { key:"neither... nor", hu:"sem... sem...", answers:["neither"], examples:[
+        ["I ", " know nor care what he thinks of me."]
+      ]},
+      { key:"if / whether", hu:"(vajon)...-e", answers:["if","whether"], examples:[
+        ["Do you know ", " they are coming?"]
+      ]},
+      { key:"whether (to)", hu:"(vajon)...-e (infinitive)", answers:["whether"], examples:[
+        ["I was wondering ", " go for a walk."]
+      ]}
+    ]
+  },
+  {
+    id:"time2",
+    label:"IDŐ",
+    items:[
+      { key:"after", hu:"miután", answers:["after"], examples:[["I'll phone you ", " we arrive at the airport."]] },
+      { key:"before", hu:"mielőtt", answers:["before"], examples:[["She kissed him ", " she left."]] },
+      { key:"when", hu:"amikor", answers:["when"], examples:[["I bumped into him ", " I came out of the supermarket."]] },
+      { key:"while", hu:"miközben / mialatt", answers:["while"], examples:[["I like to listen to music ", " I study."]] },
+      { key:"meanwhile", hu:"addig, eközben", answers:["meanwhile"], examples:[["I'll heat up some soup. ", ", you can set the table."]] },
+      { key:"since", hu:"mióta", answers:["since"], examples:[["She hasn't phoned ", " she moved to the USA."]] },
+      { key:"until", hu:"amíg (...nem)", answers:["until"], examples:[["I'll stay with you ", " the ambulance comes."]] },
+      { key:"now that", hu:"most, hogy", answers:["now that"], examples:[["", " you're 18, you can take more responsibility at home."]] },
+      { key:"as", hu:"amint/ahogyan", answers:["as"], examples:[["", " the guests were leaving, it started to rain."]] },
+      { key:"as soon as", hu:"amint, mihelyt", answers:["as soon as"], examples:[["He always takes off his shoes ", " he arrives home."]] },
+      { key:"once", hu:"amint", answers:["once"], examples:[["Please call me ", " you arrive home."]] }
+    ]
+  },
+  {
+    id:"conditional2",
+    label:"FELTÉTELES",
+    items:[
+      { key:"if", hu:"ha", answers:["if"], examples:[["I won't go out ", " it rains."]] },
+      { key:"unless", hu:"hacsak nem", answers:["unless"], examples:[["We'll go to the beach ", " it rains."]] },
+      { key:"only if", hu:"csak abban az esetben, ha", answers:["only if"], examples:[["I'll go to the beach ", " you come too."]] },
+      { key:"even if", hu:"még akkor is, ha", answers:["even if"], examples:[["I'll go to the beach ", " it rains."]] },
+      { key:"as long as / provided (that)", hu:"feltéve (hogy)", answers:["as long as","provided","provided that"], examples:[["I'll go camping ", " the weather is good."]] },
+      { key:"except that", hu:"kivéve, hogy", answers:["except that"], examples:[["He didn't tell me anything ", " he was from the USA."]] }
+    ]
+  },
+  {
+    id:"comparison2",
+    label:"HASONLÍTÁS",
+    items:[
+      { key:"as", hu:"-ként (ténylegesen)", answers:["as"], examples:[["He works ", " a teacher."]] },
+      { key:"like", hu:"mint (hasonlat)", answers:["like"], examples:[["He works ", " a robot."]] },
+      { key:"as", hu:"ahogy", answers:["as"], examples:[["", " I expected, he said nothing."]] },
+      { key:"similarly / likewise", hu:"hasonlóképpen", answers:["similarly","likewise"], examples:[["", ", I've tried evening classes."]] }
+    ]
+  },
+  {
+    id:"emphasis2",
+    label:"KIEMELÉS, NYOMATÉK",
+    items:[
+      { key:"rather than", hu:"ahelyett, hogy", answers:["rather than"], examples:[["", " trying to do it on your own, you should ask for help."]] },
+      { key:"above all", hu:"mindenekelőtt, legfőképp", answers:["above all"], examples:[["", ", don't forget to pack your toothbrush."]] },
+      { key:"in particular / especially", hu:"különösképpen", answers:["in particular","especially"], examples:[["It's ", " true nowadays."]] }
+    ]
+  },
+  {
+    id:"generalising2",
+    label:"ÁLTALÁNOSÍTÁS",
+    items:[
+      { key:"in general / generally speaking", hu:"általában véve", answers:["in general","generally speaking"], examples:[["", ", dogs need more attention than hamsters."]] },
+      { key:"by and large", hu:"általában véve, nagyjából", answers:["by and large"], examples:[["", ", I enjoy being a student in York."]] }
+    ]
+  },
+  {
+    id:"sequencing2",
+    label:"SORRENDISÉG",
+    items:[
+      { key:"firstly", hu:"először", answers:["firstly"], examples:[["", ", you should always do your homework."]] },
+      { key:"secondly", hu:"másodszor", answers:["secondly"], examples:[["", ", you should spend less time on your phone."]] },
+      { key:"thirdly", hu:"harmadszor", answers:["thirdly"], examples:[["", ", you should go to bed earlier."]] },
+      { key:"first of all", hu:"először is", answers:["first of all"], examples:[["", ", we all want to be successful."]] },
+      { key:"last but not least", hu:"végül, de nem utolsó sorban", answers:["last but not least"], examples:[["And ", ", you can always rely on your family."]] },
+      { key:"finally / lastly", hu:"végül", answers:["finally","lastly"], examples:[["And ", ", let me give you an example."]] }
+    ]
+  }
+];
+
+/* =========================
+   APP LOGIC
+   ========================= */
+const $ = s => document.querySelector(s);
+const categorySelect = $("#categorySelect");
+const glossary = $("#glossary");
+const glossaryBlock = $("#glossaryBlock");
+const exercise = $("#exercise");
+const catTitle = $("#catTitle");
+const catScoreEl = $("#catScore");
+const catTotalEl = $("#catTotal");
+const allScoreEl = $("#allScore");
+const allTotalEl = $("#allTotal");
+const checkBtn = $("#checkBtn");
+const resetCatBtn = $("#resetCatBtn");
+const resetAllBtn = $("#resetAllBtn");
+const shuffleBtn = $("#shuffleBtn");
+const toggleGlossaryBtn = $("#toggleGlossaryBtn");
+const examModeBtn = $("#examModeBtn");
+const onlyMistakesChk = $("#onlyMistakesChk");
+const onlyMistakesEmpty = $("#onlyMistakesEmpty");
+
+const norm = (s) => (s||"").toString().trim().toLowerCase().replace(/\s+/g," ");
+const STORAGE_KEY = "connectors_practice_full_exam_mistakes_v1";
+
+let state = loadState();
+let currentOrder = [];
+
+function loadState(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(!raw) return { answers:{}, wrong:{}, glossaryHidden:false, examMode:false, onlyMistakes:false };
+    const obj = JSON.parse(raw);
+    if(!obj.answers) obj.answers = {};
+    if(!obj.wrong) obj.wrong = {}; // { catId: { exKey: true } }
+    if(typeof obj.glossaryHidden !== "boolean") obj.glossaryHidden = false;
+    if(typeof obj.examMode !== "boolean") obj.examMode = false;
+    if(typeof obj.onlyMistakes !== "boolean") obj.onlyMistakes = false;
+    return obj;
+  }catch(e){
+    return { answers:{}, wrong:{}, glossaryHidden:false, examMode:false, onlyMistakes:false };
+  }
+}
+function saveState(){
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+function buildCategoryOptions(){
+  categorySelect.innerHTML = DATA.map(d => `<option value="${d.id}">${escapeHtml(d.label)}</option>`).join("");
+}
+
+function allExerciseCount(){
+  let n=0;
+  for(const c of DATA){
+    for(const it of c.items) n += it.examples.length;
+  }
+  return n;
+}
+function catExerciseCount(cat){
+  let n=0;
+  for(const it of cat.items) n += it.examples.length;
+  return n;
+}
+
+function computeScores(){
+  const catId = categorySelect.value;
+  const cat = DATA.find(d=>d.id===catId);
+  const totalCat = catExerciseCount(cat);
+
+  let gotCat = 0;
+  const catAns = (state.answers[catId] || {});
+  for(const exKey in catAns){
+    if(catAns[exKey] && catAns[exKey].correctOnce) gotCat++;
+  }
+
+  let gotAll = 0;
+  for(const c of DATA){
+    const ans = state.answers[c.id] || {};
+    for(const exKey in ans){
+      if(ans[exKey] && ans[exKey].correctOnce) gotAll++;
+    }
+  }
+
+  catScoreEl.textContent = gotCat;
+  catTotalEl.textContent = totalCat;
+  allScoreEl.textContent = gotAll;
+  allTotalEl.textContent = allExerciseCount();
+}
+
+function shuffledIndices(n){
+  const arr = Array.from({length:n},(_,i)=>i);
+  for(let i=arr.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [arr[i],arr[j]]=[arr[j],arr[i]];
+  }
+  return arr;
+}
+
+function applyGlossaryVisibility(){
+  if(state.glossaryHidden){
+    glossaryBlock.classList.add("hidden");
+    toggleGlossaryBtn.textContent = "Fogalomtár: Mutat";
+  } else {
+    glossaryBlock.classList.remove("hidden");
+    toggleGlossaryBtn.textContent = "Fogalomtár: Rejt";
+  }
+}
+
+function applyExamModeUI(){
+  if(state.examMode){
+    examModeBtn.textContent = "Vizsga mód: BE";
+    examModeBtn.classList.add("toggle-on");
+  }else{
+    examModeBtn.textContent = "Vizsga mód: KI";
+    examModeBtn.classList.remove("toggle-on");
+  }
+}
+
+function applyOnlyMistakesUI(){
+  onlyMistakesChk.checked = state.onlyMistakes;
+}
+
+function isWrongPending(catId, exKey){
+  // wrong pending = user made it wrong at least once AND not correctOnce yet
+  const w = state.wrong[catId] && state.wrong[catId][exKey];
+  const a = state.answers[catId] && state.answers[catId][exKey] && state.answers[catId][exKey].correctOnce;
+  return !!w && !a;
+}
+
+function renderCategory(catId, doShuffle=false){
+  const cat = DATA.find(d=>d.id===catId);
+  catTitle.textContent = cat.label;
+
+  if(state.examMode){
+    state.glossaryHidden = true;
+    saveState();
+  }
+
+  const catStored = state.answers[catId] || {};
+  glossary.innerHTML = "";
+  exercise.innerHTML = "";
+
+  // glossary
+  cat.items.forEach((it) => {
+    const row = document.createElement("div");
+    row.className = "gRow";
+    row.innerHTML = `
+      <div><div class="kw">${escapeHtml(it.key)}</div><div class="mini">${escapeHtml(it.answers.join(" / "))}</div></div>
+      <div class="meaning">${escapeHtml(it.hu)}</div>
+    `;
+    glossary.appendChild(row);
+  });
+
+  // flat exercises
+  const flat = [];
+  cat.items.forEach((it, itemIdx) => {
+    it.examples.forEach((ex, exIdx) => {
+      const exKey = `${itemIdx}_${exIdx}`;
+      flat.push({ it, itemIdx, exIdx, exKey, before: ex[0], after: ex[1] });
+    });
+  });
+
+  // filter if only mistakes
+  let visible = flat;
+  if(state.onlyMistakes){
+    visible = flat.filter(x => isWrongPending(catId, x.exKey));
+    onlyMistakesEmpty.style.display = visible.length ? "none" : "block";
+  } else {
+    onlyMistakesEmpty.style.display = "none";
+  }
+
+  if(doShuffle || currentOrder.length !== visible.length){
+    currentOrder = shuffledIndices(visible.length);
+  }
+
+  currentOrder.forEach((visibleIdx) => {
+    const ex = visible[visibleIdx];
+    const it = ex.it;
+    const exKey = ex.exKey;
+    const stored = catStored[exKey] || { value:"", correctOnce:false };
+
+    const itemDiv = document.createElement("div");
+    itemDiv.className = "exItem";
+    itemDiv.innerHTML = `
+      <div class="exText">
+        ${escapeHtml(ex.before)}
+        <input class="answer"
+          type="text"
+          data-cat="${catId}"
+          data-exkey="${exKey}"
+          data-answers="${it.answers.map(a=>a.replaceAll('"','&quot;')).join("|")}"
+          value="${escapeAttr(stored.value)}"
+          placeholder="kötőszó…"
+          ${stored.correctOnce ? "disabled" : ""}>
+        ${escapeHtml(ex.after)}
+      </div>
+      <div class="msg" id="msg_${catId}_${exKey}"></div>
+    `;
+    exercise.appendChild(itemDiv);
+
+    const input = itemDiv.querySelector("input.answer");
+    const msg = itemDiv.querySelector(`#msg_${catId}_${exKey}`);
+
+    if(stored.correctOnce){
+      input.classList.add("ok");
+      msg.textContent = "✓ jó";
+      msg.classList.add("ok");
+    } else if(isWrongPending(catId, exKey)) {
+      // subtle reminder: it's in the mistakes set (but no spoiler)
+      // leave message empty
+    }
+
+    input.addEventListener("blur", () => checkOne(input));
+    input.addEventListener("keydown", (e) => {
+      if(e.key === "Enter"){
+        e.preventDefault();
+        checkOne(input);
+        focusNextInput(input);
+      }
+    });
+  });
+
+  applyGlossaryVisibility();
+  applyExamModeUI();
+  applyOnlyMistakesUI();
+  computeScores();
+}
+
+function focusNextInput(current){
+  const inputs = [...document.querySelectorAll("input.answer")].filter(i=>!i.disabled);
+  const idx = inputs.indexOf(current);
+  if(idx >= 0 && idx < inputs.length - 1){
+    inputs[idx+1].focus();
+  }
+}
+
+function checkOne(input){
+  const catId = input.dataset.cat;
+  const exKey = input.dataset.exkey;
+  const answers = input.dataset.answers.split("|").map(norm);
+  const user = norm(input.value);
+
+  if(!state.answers[catId]) state.answers[catId] = {};
+  if(!state.answers[catId][exKey]) state.answers[catId][exKey] = { value:"", correctOnce:false };
+  if(!state.wrong[catId]) state.wrong[catId] = {};
+
+  state.answers[catId][exKey].value = input.value;
+
+  const msg = document.getElementById(`msg_${catId}_${exKey}`);
+  msg.classList.remove("ok","no");
+  input.classList.remove("ok","no");
+
+  if(!user){
+    msg.textContent = "";
+    saveState();
+    computeScores();
+    return;
+  }
+
+  const ok = answers.includes(user);
+
+  if(ok){
+    msg.textContent = "✓ jó";
+    msg.classList.add("ok");
+    input.classList.add("ok");
+    state.answers[catId][exKey].correctOnce = true;
+    input.disabled = true;
+    // remove from wrong pending if present
+    delete state.wrong[catId][exKey];
+  } else {
+    msg.textContent = "✗ nem jó";
+    msg.classList.add("no");
+    input.classList.add("no");
+    // mark as wrong
+    state.wrong[catId][exKey] = true;
+  }
+
+  saveState();
+  computeScores();
+}
+
+function checkCategory(){
+  const inputs = [...document.querySelectorAll("input.answer")].filter(i=>!i.disabled);
+  inputs.forEach(i => checkOne(i));
+}
+
+function resetCategory(){
+  const catId = categorySelect.value;
+  delete state.answers[catId];
+  delete state.wrong[catId];
+  saveState();
+  renderCategory(catId, true);
+}
+
+function resetAll(){
+  state.answers = {};
+  state.wrong = {};
+  saveState();
+  renderCategory(categorySelect.value, true);
+}
+
+function shuffleSentences(){
+  renderCategory(categorySelect.value, true);
+}
+
+function toggleGlossary(){
+  state.glossaryHidden = !state.glossaryHidden;
+  saveState();
+  applyGlossaryVisibility();
+}
+
+function toggleExamMode(){
+  state.examMode = !state.examMode;
+  if(state.examMode){
+    state.glossaryHidden = true;
+  }
+  saveState();
+  renderCategory(categorySelect.value, true);
+}
+
+function toggleOnlyMistakes(){
+  state.onlyMistakes = !!onlyMistakesChk.checked;
+  saveState();
+  renderCategory(categorySelect.value, true);
+}
+
+function escapeHtml(str){
+  return (str||"").toString()
+    .replaceAll("&","&amp;")
+    .replaceAll("<","&lt;")
+    .replaceAll(">","&gt;");
+}
+function escapeAttr(str){
+  return (str||"").toString()
+    .replaceAll("&","&amp;")
+    .replaceAll('"',"&quot;")
+    .replaceAll("<","&lt;")
+    .replaceAll(">","&gt;");
+}
+
+/* init */
+buildCategoryOptions();
+toggleGlossaryBtn.addEventListener("click", toggleGlossary);
+examModeBtn.addEventListener("click", toggleExamMode);
+onlyMistakesChk.addEventListener("change", toggleOnlyMistakes);
+categorySelect.addEventListener("change", () => renderCategory(categorySelect.value, true));
+checkBtn.addEventListener("click", checkCategory);
+resetCatBtn.addEventListener("click", resetCategory);
+resetAllBtn.addEventListener("click", resetAll);
+shuffleBtn.addEventListener("click", shuffleSentences);
+
+applyExamModeUI();
+applyOnlyMistakesUI();
+renderCategory(categorySelect.value, true);
+</script>
+</body>
+</html>
